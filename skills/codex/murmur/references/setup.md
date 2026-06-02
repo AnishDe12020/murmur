@@ -22,5 +22,6 @@ Example commands:
 
 ```bash
 pnpm murmur run @xdevelopers --source x --limit 50
+pnpm murmur run @xdevelopers --source twitterapi --limit 50
 pnpm murmur run @handle --source apify --input path/to/export.json --limit 1000
 ```

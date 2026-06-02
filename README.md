@@ -35,7 +35,7 @@ Run:
 pnpm murmur setup
 ```
 
-The wizard asks for the data directory, official X API Bearer Token, and optional Kimi settings. It writes `~/.config/murmur/config.json` with private `0600` permissions. Environment variables still override config for CI and scripts.
+The wizard asks for the data directory, official X API Bearer Token, optional twitterapi.io API key, and optional Kimi settings. It writes `~/.config/murmur/config.json` with private `0600` permissions. Environment variables still override config for CI and scripts.
 
 To get the X Bearer Token, create an app in the X Developer Console, open **Keys and Tokens**, and copy the app-only **Bearer Token**. `murmur` only uses this for read-only public profile data.
 
@@ -84,18 +84,22 @@ For Claude Code, the equivalent manual path is `~/.claude/skills/murmur`. The sk
 ```bash
 pnpm murmur collect @handle --source apify --input path/to/export.json --limit 1000
 pnpm murmur collect @handle --source x --limit 100
+pnpm murmur collect @handle --source twitterapi --limit 100
 pnpm murmur setup
 pnpm murmur skills install --agents claude,codex --yes
 pnpm murmur prepare @handle
 pnpm murmur analyze @handle --model kimi-k2.6-turbo
 pnpm murmur run @handle --source apify --input path/to/export.json --limit 1000
 pnpm murmur run @handle --source x --limit 100
+pnpm murmur run @handle --source twitterapi --limit 100
 pnpm murmur compare @handle1 @handle2 @handle3
 pnpm murmur report @handle --format markdown
 pnpm murmur export @handle --format json
 ```
 
 `--source x` uses app-only Bearer authentication for read-only public profile data. Run `pnpm murmur setup` and paste the Bearer Token from `console.x.com`; no cookies, private/protected-profile access, or user-context OAuth flow is used.
+
+`--source twitterapi` uses the third-party twitterapi.io API with an `X-API-Key` header. The adapter accepts both the documented `tweets` response shape and the live `data.tweets` response shape.
 
 ## Data Layout
 

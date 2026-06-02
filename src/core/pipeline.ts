@@ -9,6 +9,7 @@ import { KimiProvider } from "../llm/kimi.js";
 import { renderCompareMarkdown, renderProfileMarkdown } from "../outputs/markdown.js";
 import { importApifyExport } from "../sources/apifyImport.js";
 import { importJsonExport } from "../sources/jsonImport.js";
+import { collectTwitterApiIoProfile } from "../sources/twitterApiIo.js";
 import { collectPublicProfile } from "../sources/xApi.js";
 import { readJsonl, writeJsonl } from "../storage/jsonl.js";
 import { writeTweetsParquet } from "../storage/parquet.js";
@@ -18,7 +19,7 @@ export interface PipelineOptions {
   paths?: StoragePaths;
 }
 
-export type CollectSource = "apify" | "json" | "x";
+export type CollectSource = "apify" | "json" | "x" | "twitterapi";
 
 export async function collect(
   handle: string,
@@ -72,6 +73,7 @@ export async function run(
 
 async function loadSource(handle: string, options: { source: CollectSource; inputPath?: string; limit?: number }): Promise<Record<string, unknown>[]> {
   if (options.source === "x") return collectPublicProfile(handle, { limit: options.limit });
+  if (options.source === "twitterapi") return collectTwitterApiIoProfile(handle, { limit: options.limit });
   if (!options.inputPath) throw new Error(`--input is required for --source ${options.source}.`);
   if (options.source === "apify") return importApifyExport(options.inputPath, options.limit);
   if (options.source === "json") return importJsonExport(options.inputPath, options.limit);

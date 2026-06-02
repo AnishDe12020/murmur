@@ -1,6 +1,6 @@
 ---
 name: murmur
-description: Set up and use the local murmur CLI for public X/Twitter profile analysis, including X API or Apify collection, setup wizard guidance, deterministic reports, and agent-safe workflows.
+description: Set up and use the local murmur CLI for public X/Twitter profile analysis, including X API, twitterapi.io, or Apify collection, setup wizard guidance, deterministic reports, and agent-safe workflows.
 compatibility: Works with Claude Code, Codex, and other Agent Skills clients that load SKILL.md folders. Requires Node.js, pnpm, and access to the murmur repository.
 ---
 
@@ -28,6 +28,7 @@ Run the standalone CLI from the repository root:
 ```bash
 pnpm murmur run @handle --source apify --input path/to/export.json --limit 1000
 pnpm murmur run @handle --source x --limit 100
+pnpm murmur run @handle --source twitterapi --limit 100
 ```
 
 Do not reimplement analysis inside the skill. The skill is a thin wrapper around the package.

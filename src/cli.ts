@@ -101,8 +101,8 @@ function optionalNumber(value: string | undefined): number | undefined {
 }
 
 function collectSource(value: string | undefined): CollectSource {
-  if (value === "apify" || value === "json" || value === "x") return value;
-  throw new Error(`Unsupported --source ${value ?? ""}. Use apify, json, or x.`);
+  if (value === "apify" || value === "json" || value === "x" || value === "twitterapi") return value;
+  throw new Error(`Unsupported --source ${value ?? ""}. Use apify, json, x, or twitterapi.`);
 }
 
 async function runSkillsCommand(args: string[]): Promise<unknown> {
@@ -162,12 +162,14 @@ function printHelp(): void {
 commands:
   collect @handle --source apify --input export.json --limit 1000
   collect @handle --source x --limit 100
+  collect @handle --source twitterapi --limit 100
   setup
   skills install --agents claude,codex --yes
   prepare @handle
   analyze @handle --model kimi-k2.6-turbo
   run @handle --source apify --input export.json --limit 1000
   run @handle --source x --limit 100
+  run @handle --source twitterapi --limit 100
   compare @handle1 @handle2 @handle3
   report @handle --format markdown
   export @handle --format json

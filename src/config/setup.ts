@@ -19,6 +19,11 @@ export async function runSetupWizard(): Promise<Record<string, unknown>> {
     default: !existing.x?.bearerToken
   });
 
+  const configureTwitterApiIo = await confirm({
+    message: `Configure twitterapi.io API key? (${maskSecret(existing.twitterApiIo?.apiKey)})`,
+    default: !existing.twitterApiIo?.apiKey
+  });
+
   const configureKimi = await confirm({
     message: `Configure Kimi LLM provider? (${maskSecret(existing.kimi?.apiKey)})`,
     default: !existing.kimi?.apiKey
@@ -45,6 +50,27 @@ export async function runSetupWizard(): Promise<Record<string, unknown>> {
       }
     });
     updates.x = { bearerToken: bearerToken.trim(), baseUrl: normalizeServiceBaseUrl(baseUrl.trim(), "X API") };
+  }
+
+  if (configureTwitterApiIo) {
+    const apiKey = await password({
+      message: "twitterapi.io API key",
+      mask: "*",
+      validate: (value) => Boolean(value.trim()) || "Paste your twitterapi.io API key."
+    });
+    const baseUrl = await input({
+      message: "twitterapi.io base URL",
+      default: existing.twitterApiIo?.baseUrl ?? "https://api.twitterapi.io",
+      validate: (value) => {
+        try {
+          normalizeServiceBaseUrl(value, "twitterapi.io");
+          return true;
+        } catch (error) {
+          return error instanceof Error ? error.message : "Enter a valid HTTPS URL.";
+        }
+      }
+    });
+    updates.twitterApiIo = { apiKey: apiKey.trim(), baseUrl: normalizeServiceBaseUrl(baseUrl.trim(), "twitterapi.io") };
   }
 
   if (configureKimi) {
@@ -82,6 +108,7 @@ export async function runSetupWizard(): Promise<Record<string, unknown>> {
     configPath: path,
     dataDir: next.dataDir,
     xBearerToken: maskSecret(next.x?.bearerToken),
+    twitterApiIoKey: maskSecret(next.twitterApiIo?.apiKey),
     kimiApiKey: maskSecret(next.kimi?.apiKey)
   };
 }
