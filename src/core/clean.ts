@@ -19,7 +19,8 @@ export function normalizeTweetRecord(raw: RawRecord, handle: string): Tweet {
   const originalText = first(raw, ["fullText", "full_text", "text", "tweetText", "body"]) ?? "";
   const text = normalizeText(originalText);
   const id = String(first(raw, ["id", "id_str", "tweet_id", "tweetId"]) ?? stableId(text, raw));
-  const urls = unique([...text.matchAll(urlRe)].map(([url]) => stripUrl(url)));
+  const metrics = isRecord(raw.public_metrics) ? raw.public_metrics : {};
+  const urls = unique([...arrayOfStrings(raw.urls), ...entityUrls(raw), ...[...text.matchAll(urlRe)].map((match) => match[0] ?? "")].map(stripUrl));
 
   return {
     id,
@@ -27,19 +28,19 @@ export function normalizeTweetRecord(raw: RawRecord, handle: string): Tweet {
     text,
     createdAt: asString(first(raw, ["created_at", "createdAt", "timestamp", "time"])),
     url: asString(first(raw, ["url", "tweetUrl", "twitterUrl"])),
-    likeCount: asInt(first(raw, ["like_count", "likeCount", "favorite_count", "favorites", "likes"])),
-    replyCount: asInt(first(raw, ["reply_count", "replyCount", "replies"])),
-    repostCount: asInt(first(raw, ["repost_count", "retweetCount", "retweets", "reposts"])),
-    quoteCount: asInt(first(raw, ["quote_count", "quoteCount", "quotes"])),
-    viewCount: asOptionalInt(first(raw, ["view_count", "viewCount", "views"])),
+    likeCount: asInt(first(raw, ["like_count", "likeCount", "favorite_count", "favorites", "likes"]) ?? metrics.like_count),
+    replyCount: asInt(first(raw, ["reply_count", "replyCount", "replies"]) ?? metrics.reply_count),
+    repostCount: asInt(first(raw, ["repost_count", "retweetCount", "retweets", "reposts"]) ?? metrics.retweet_count),
+    quoteCount: asInt(first(raw, ["quote_count", "quoteCount", "quotes"]) ?? metrics.quote_count),
+    viewCount: asOptionalInt(first(raw, ["view_count", "viewCount", "views"]) ?? metrics.impression_count),
     isReply:
       asBool(first(raw, ["is_reply", "isReply"])) ||
       Boolean(first(raw, ["inReplyToTweetId", "in_reply_to_status_id"])) ||
       text.startsWith("@"),
-    isQuote: asBool(first(raw, ["is_quote", "isQuote"])) || Boolean(first(raw, ["quotedTweet", "quoted_tweet"])),
-    isRetweet: asBool(first(raw, ["is_retweet", "isRetweet", "isRepost"])) || text.startsWith("RT @"),
-    mentionedUsers: unique([...text.matchAll(mentionRe)].map((match) => match[1] ?? "")),
-    hashtags: unique([...text.matchAll(hashtagRe)].map((match) => match[1] ?? "")),
+    isQuote: asBool(first(raw, ["is_quote", "isQuote"])) || Boolean(first(raw, ["quotedTweet", "quoted_tweet"])) || hasReference(raw, "quoted"),
+    isRetweet: asBool(first(raw, ["is_retweet", "isRetweet", "isRepost"])) || text.startsWith("RT @") || hasReference(raw, "retweeted"),
+    mentionedUsers: unique([...arrayOfStrings(raw.mentionedUsers), ...entityValues(raw, "mentions", "username"), ...[...text.matchAll(mentionRe)].map((match) => match[1] ?? "")]),
+    hashtags: unique([...arrayOfStrings(raw.hashtags), ...entityValues(raw, "hashtags", "tag"), ...[...text.matchAll(hashtagRe)].map((match) => match[1] ?? "")]),
     urls,
     mediaCount: mediaCount(raw),
     originalText: String(originalText),
@@ -124,8 +125,36 @@ function mediaCount(raw: RawRecord): number {
     const record = media as RawRecord;
     if (Array.isArray(record.media)) return record.media.length;
     if (Array.isArray(record.items)) return record.items.length;
+    if (Array.isArray(record.media_keys)) return record.media_keys.length;
     return 1;
   }
   return asInt(raw.media_count ?? raw.mediaCount);
 }
 
+function arrayOfStrings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+function entityValues(raw: RawRecord, group: string, key: string): string[] {
+  const entities = isRecord(raw.entities) ? raw.entities : {};
+  const value = entities[group];
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => (isRecord(item) ? item[key] : undefined)).filter((item): item is string => typeof item === "string");
+}
+
+function entityUrls(raw: RawRecord): string[] {
+  const entities = isRecord(raw.entities) ? raw.entities : {};
+  const value = entities.urls;
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => (isRecord(item) ? item.expanded_url ?? item.unwound_url ?? item.url : undefined))
+    .filter((item): item is string => typeof item === "string");
+}
+
+function hasReference(raw: RawRecord, type: string): boolean {
+  return Array.isArray(raw.referenced_tweets) && raw.referenced_tweets.some((reference) => isRecord(reference) && reference.type === type);
+}
+
+function isRecord(value: unknown): value is RawRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

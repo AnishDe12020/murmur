@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { analyze, collect, compare, exportProfile, prepare, profileReport, run } from "./core/pipeline.js";
+import { analyze, collect, compare, exportProfile, prepare, profileReport, run, type CollectSource } from "./core/pipeline.js";
+import { runSetupWizard } from "./config/setup.js";
 
 type CommandHandler = (args: string[]) => Promise<unknown>;
 
@@ -7,11 +8,12 @@ const handlers: Record<string, CommandHandler> = {
   collect: async (args) => {
     const { positionals, flags } = parseArgs(args);
     return collect(required(positionals[0], "handle"), {
-      source: flag(flags, "source", "apify") as "apify" | "json",
-      inputPath: required(flag(flags, "input"), "--input"),
+      source: collectSource(flag(flags, "source", "apify")),
+      inputPath: flag(flags, "input"),
       limit: optionalNumber(flag(flags, "limit"))
     });
   },
+  setup: async () => runSetupWizard(),
   prepare: async (args) => prepare(required(parseArgs(args).positionals[0], "handle")),
   analyze: async (args) => {
     const { positionals, flags } = parseArgs(args);
@@ -20,8 +22,8 @@ const handlers: Record<string, CommandHandler> = {
   run: async (args) => {
     const { positionals, flags } = parseArgs(args);
     return run(required(positionals[0], "handle"), {
-      source: flag(flags, "source", "apify") as "apify" | "json",
-      inputPath: required(flag(flags, "input"), "--input"),
+      source: collectSource(flag(flags, "source", "apify")),
+      inputPath: flag(flags, "input"),
       limit: optionalNumber(flag(flags, "limit")),
       model: flag(flags, "model")
     });
@@ -93,14 +95,22 @@ function optionalNumber(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+function collectSource(value: string | undefined): CollectSource {
+  if (value === "apify" || value === "json" || value === "x") return value;
+  throw new Error(`Unsupported --source ${value ?? ""}. Use apify, json, or x.`);
+}
+
 function printHelp(): void {
   process.stdout.write(`usage: murmur <command> [options]
 
 commands:
   collect @handle --source apify --input export.json --limit 1000
+  collect @handle --source x --limit 100
+  setup
   prepare @handle
   analyze @handle --model kimi-k2.6-turbo
   run @handle --source apify --input export.json --limit 1000
+  run @handle --source x --limit 100
   compare @handle1 @handle2 @handle3
   report @handle --format markdown
   export @handle --format json
@@ -113,4 +123,3 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exitCode = 1;
   });
 }
-

@@ -9,6 +9,7 @@ import { KimiProvider } from "../llm/kimi.js";
 import { renderCompareMarkdown, renderProfileMarkdown } from "../outputs/markdown.js";
 import { importApifyExport } from "../sources/apifyImport.js";
 import { importJsonExport } from "../sources/jsonImport.js";
+import { collectPublicProfile } from "../sources/xApi.js";
 import { readJsonl, writeJsonl } from "../storage/jsonl.js";
 import { writeTweetsParquet } from "../storage/parquet.js";
 import { StoragePaths } from "../storage/paths.js";
@@ -17,20 +18,22 @@ export interface PipelineOptions {
   paths?: StoragePaths;
 }
 
+export type CollectSource = "apify" | "json" | "x";
+
 export async function collect(
   handle: string,
-  options: { source: "apify" | "json"; inputPath: string; limit?: number; paths?: StoragePaths }
+  options: { source: CollectSource; inputPath?: string; limit?: number; paths?: StoragePaths }
 ): Promise<Record<string, unknown>> {
-  const paths = options.paths ?? StoragePaths.fromEnv();
+  const paths = options.paths ?? await StoragePaths.fromConfig();
   const normalized = normalizeHandle(handle);
-  const records = options.source === "apify" ? await importApifyExport(options.inputPath, options.limit) : await importJsonExport(options.inputPath, options.limit);
+  const records = await loadSource(normalized, options);
   const rawPath = paths.rawTweetsPath(normalized);
   await writeJsonl(rawPath, records);
   return { handle: normalized, count: records.length, rawPath };
 }
 
 export async function prepare(handle: string, options: PipelineOptions = {}): Promise<{ handle: string; count: number; cleanPath: string; featuresPath: string; features: Features }> {
-  const paths = options.paths ?? StoragePaths.fromEnv();
+  const paths = options.paths ?? await StoragePaths.fromConfig();
   const normalized = normalizeHandle(handle);
   const rawRecords = await readJsonl(paths.rawTweetsPath(normalized));
   const tweets = cleanTweets(rawRecords, normalized);
@@ -43,12 +46,12 @@ export async function prepare(handle: string, options: PipelineOptions = {}): Pr
 }
 
 export async function analyze(handle: string, options: { model?: string; paths?: StoragePaths } = {}): Promise<Record<string, unknown>> {
-  const paths = options.paths ?? StoragePaths.fromEnv();
+  const paths = options.paths ?? await StoragePaths.fromConfig();
   const normalized = normalizeHandle(handle);
   const features = (await readJson(paths.featuresPath(normalized))) as unknown as Features;
   const tweets = (await readJsonl(paths.cleanTweetsJsonlPath(normalized))) as unknown as Tweet[];
   const messages = buildAnalysisMessages(features, tweets);
-  const provider = new KimiProvider(process.env.KIMI_API_KEY, process.env.KIMI_BASE_URL, options.model ?? process.env.KIMI_MODEL ?? "kimi-k2.6-turbo");
+  const provider = await KimiProvider.fromConfig(options.model);
   const analysis = provider.isConfigured ? await provider.completeJson(messages.system, messages.user) : fallbackAnalysis(features);
   await writeJson(paths.analysisPath(normalized), analysis);
   await writeFileEnsured(paths.reportMarkdownPath(normalized), renderProfileMarkdown(normalized, features, analysis));
@@ -57,9 +60,9 @@ export async function analyze(handle: string, options: { model?: string; paths?:
 
 export async function run(
   handle: string,
-  options: { source: "apify" | "json"; inputPath: string; limit?: number; model?: string; paths?: StoragePaths }
+  options: { source: CollectSource; inputPath?: string; limit?: number; model?: string; paths?: StoragePaths }
 ): Promise<Record<string, unknown>> {
-  const paths = options.paths ?? StoragePaths.fromEnv();
+  const paths = options.paths ?? await StoragePaths.fromConfig();
   return {
     collect: await collect(handle, { ...options, paths }),
     prepare: await prepare(handle, { paths }),
@@ -67,8 +70,16 @@ export async function run(
   };
 }
 
+async function loadSource(handle: string, options: { source: CollectSource; inputPath?: string; limit?: number }): Promise<Record<string, unknown>[]> {
+  if (options.source === "x") return collectPublicProfile(handle, { limit: options.limit });
+  if (!options.inputPath) throw new Error(`--input is required for --source ${options.source}.`);
+  if (options.source === "apify") return importApifyExport(options.inputPath, options.limit);
+  if (options.source === "json") return importJsonExport(options.inputPath, options.limit);
+  throw new Error(`Unsupported source: ${String(options.source)}`);
+}
+
 export async function compare(handles: string[], options: PipelineOptions = {}): Promise<Record<string, unknown>> {
-  const paths = options.paths ?? StoragePaths.fromEnv();
+  const paths = options.paths ?? await StoragePaths.fromConfig();
   const profiles = [];
   for (const handle of handles) {
     const normalized = normalizeHandle(handle);
@@ -86,7 +97,7 @@ export async function compare(handles: string[], options: PipelineOptions = {}):
 }
 
 export async function profileReport(handle: string, format: "markdown" | "json" = "markdown", options: PipelineOptions = {}): Promise<string | Record<string, unknown>> {
-  const paths = options.paths ?? StoragePaths.fromEnv();
+  const paths = options.paths ?? await StoragePaths.fromConfig();
   const normalized = normalizeHandle(handle);
   const features = (await readJson(paths.featuresPath(normalized))) as unknown as Features;
   const analysis = await readJson(paths.analysisPath(normalized), {});
@@ -116,4 +127,3 @@ async function writeFileEnsured(path: string, content: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, content, "utf8");
 }
-

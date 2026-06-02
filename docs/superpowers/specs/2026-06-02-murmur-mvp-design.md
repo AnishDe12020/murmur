@@ -4,7 +4,7 @@ Murmur is a local-first TypeScript/Node CLI for public X/Twitter profile analysi
 
 ## Scope
 
-The MVP imports public-profile tweet exports, cleans and normalizes tweets, computes deterministic style and engagement features, optionally runs an LLM provider, and writes Markdown/JSON reports. Direct Apify/X API collection is out of scope for the MVP; `collect` imports a local Apify JSON/CSV export.
+The MVP imports public-profile tweet exports or collects public profile timelines through the X API, cleans and normalizes tweets, computes deterministic style and engagement features, optionally runs an LLM provider, and writes Markdown/JSON reports. Direct Apify API collection is out of scope for the MVP; `collect` imports a local Apify JSON/CSV export or uses X app-only Bearer auth configured through the setup wizard.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ The package is split into focused modules:
 
 ## Data Flow
 
-`collect` reads an export and stores raw JSONL. `prepare` normalizes/deduplicates tweets, writes clean JSONL and Parquet, and computes `features.json`. `analyze` builds a compact LLM prompt from features and representative tweets and writes `analysis.json` plus a Markdown report. `run` executes collect, prepare, and analyze in sequence. `compare`, `report`, and `export` read stored outputs.
+`collect` reads an export or pages through the X API user timeline endpoint and stores raw JSONL. `prepare` normalizes/deduplicates tweets, writes clean JSONL and Parquet, and computes `features.json`. `analyze` builds a compact LLM prompt from features and representative tweets and writes `analysis.json` plus a Markdown report. `run` executes collect, prepare, and analyze in sequence. `compare`, `report`, and `export` read stored outputs.
 
 ## Constraints
 

@@ -13,8 +13,9 @@
     "prepare": "pnpm build"
   },
   "dependencies": {
-    "dotenv": "^16.4.7",
-    "parquetjs-lite": "^0.8.7"
+    "@inquirer/prompts": "^8.5.2",
+    "parquetjs-lite": "^0.8.7",
+    "picocolors": "^1.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",

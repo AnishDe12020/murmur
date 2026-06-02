@@ -1,13 +1,17 @@
-import "dotenv/config";
-
+import { normalizeServiceBaseUrl, resolvedConfig } from "../config/config.js";
 import type { LlmProvider } from "./base.js";
 
 export class KimiProvider implements LlmProvider {
   constructor(
-    private readonly apiKey = process.env.KIMI_API_KEY,
-    private readonly baseUrl = process.env.KIMI_BASE_URL,
-    private readonly model = process.env.KIMI_MODEL ?? "kimi-k2.6-turbo"
+    private readonly apiKey?: string,
+    private readonly baseUrl?: string,
+    private readonly model = "kimi-k2.6-turbo"
   ) {}
+
+  static async fromConfig(model?: string): Promise<KimiProvider> {
+    const config = await resolvedConfig();
+    return new KimiProvider(config.kimi.apiKey, config.kimi.baseUrl ? normalizeServiceBaseUrl(config.kimi.baseUrl, "Kimi") : undefined, model ?? config.kimi.model);
+  }
 
   get isConfigured(): boolean {
     return Boolean(this.apiKey && this.baseUrl);
@@ -48,4 +52,3 @@ function parseJsonResponse(data: Record<string, unknown>): Record<string, unknow
   }
   return data;
 }
-

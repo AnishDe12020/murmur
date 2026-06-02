@@ -1,10 +1,17 @@
 import { join } from "node:path";
 
+import { resolvedConfig } from "../config/config.js";
+
 export class StoragePaths {
   constructor(public readonly baseDir = process.env.MURMUR_DATA_DIR ?? "data") {}
 
   static fromEnv(): StoragePaths {
     return new StoragePaths(process.env.MURMUR_DATA_DIR ?? "data");
+  }
+
+  static async fromConfig(): Promise<StoragePaths> {
+    const config = await resolvedConfig();
+    return new StoragePaths(config.dataDir);
   }
 
   rawTweetsPath(handle: string): string {
@@ -31,4 +38,3 @@ export class StoragePaths {
     return join(this.baseDir, "reports", handle, "report.md");
   }
 }
-

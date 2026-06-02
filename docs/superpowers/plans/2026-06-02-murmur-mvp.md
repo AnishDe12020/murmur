@@ -6,7 +6,7 @@
 
 **Architecture:** Create small TypeScript modules for models, imports, cleaning, storage, features, reports, and LLM providers. Keep deterministic behavior covered by tests and make LLM calls optional/configurable.
 
-**Tech Stack:** TypeScript, Node.js, pnpm, Node test runner, JSONL, Parquet, dotenv.
+**Tech Stack:** TypeScript, Node.js, pnpm, Node test runner, JSONL, Parquet, Inquirer prompts.
 
 ---
 
@@ -27,7 +27,7 @@
 **Files:**
 - Create: `package.json`
 - Create: `tsconfig.json`
-- Create: `.env.example`
+- Create: setup wizard config flow
 - Create: `README.md`
 - Create: `AGENTS.md`
 - Create package files under `src/`
