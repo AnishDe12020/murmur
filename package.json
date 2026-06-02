@@ -1,0 +1,24 @@
+{
+  "name": "murmur",
+  "version": "0.1.0",
+  "description": "Local-first public X/Twitter profile style and taste analysis CLI.",
+  "type": "module",
+  "bin": {
+    "murmur": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test --import tsx tests/**/*.test.ts",
+    "murmur": "tsx src/cli.ts",
+    "prepare": "pnpm build"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "parquetjs-lite": "^0.8.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
