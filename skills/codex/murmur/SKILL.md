@@ -1,6 +1,12 @@
-# murmur Codex Skill
+---
+name: murmur
+description: Set up and use the local murmur CLI for public X/Twitter profile analysis, including X API or Apify collection, setup wizard guidance, deterministic reports, and agent-safe workflows.
+compatibility: Works with Claude Code, Codex, and other Agent Skills clients that load SKILL.md folders. Requires Node.js, pnpm, and access to the murmur repository.
+---
 
-Use this skill when an agent needs to set up `murmur` or analyze a public X/Twitter profile with the local `murmur` CLI.
+# murmur Agent Skill
+
+Use this skill when an agent needs to set up `murmur` or analyze a public X/Twitter profile with the local `murmur` CLI. Keep analysis work in the CLI; do not recreate murmur logic inside the agent.
 
 ## Setup
 
@@ -13,7 +19,7 @@ pnpm test
 pnpm murmur setup
 ```
 
-Walk the user through the setup wizard in the terminal. Do not ask the user to paste secrets into chat. The official X API credential is the app-only Bearer Token from `console.x.com` under the app's Keys and Tokens page.
+Walk the user through the setup wizard in the terminal. Do not ask the user to paste secrets into chat. The official X API credential is the app-only Bearer Token from `console.x.com` under the app's Keys and Tokens page. For more detail, read `references/setup.md`.
 
 ## Usage
 

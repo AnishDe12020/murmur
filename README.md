@@ -49,14 +49,35 @@ Set up the local murmur repo for me. Work from the repository root. Install depe
 
 ## AI Skills
 
-A Codex-compatible skill is included at `skills/codex/murmur`. To make it available in Codex from this checkout:
+An Agent Skills-compatible `murmur` skill is bundled at `skills/codex/murmur`. It has standard `SKILL.md` frontmatter and works as a global skill for Claude Code, Codex, and other Agent Skills clients that load skill folders.
+
+Interactive install:
+
+```bash
+pnpm murmur skills install
+```
+
+Noninteractive install for both Claude and Codex:
+
+```bash
+pnpm murmur skills install --agents claude,codex --yes --force
+```
+
+This installs copies to:
+
+```text
+~/.claude/skills/murmur
+~/.codex/skills/murmur
+```
+
+Manual install is also fine:
 
 ```bash
 mkdir -p ~/.codex/skills
 ln -s "$(pwd)/skills/codex/murmur" ~/.codex/skills/murmur
 ```
 
-The skill is intentionally a thin wrapper around the CLI. Agents should call `pnpm murmur ...` instead of reimplementing analysis logic.
+For Claude Code, the equivalent manual path is `~/.claude/skills/murmur`. The skill is intentionally a thin wrapper around the CLI. Agents should call `pnpm murmur ...` instead of reimplementing analysis logic.
 
 ## CLI
 
@@ -64,6 +85,7 @@ The skill is intentionally a thin wrapper around the CLI. Agents should call `pn
 pnpm murmur collect @handle --source apify --input path/to/export.json --limit 1000
 pnpm murmur collect @handle --source x --limit 100
 pnpm murmur setup
+pnpm murmur skills install --agents claude,codex --yes
 pnpm murmur prepare @handle
 pnpm murmur analyze @handle --model kimi-k2.6-turbo
 pnpm murmur run @handle --source apify --input path/to/export.json --limit 1000

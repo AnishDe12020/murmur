@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import { analyze, collect, compare, exportProfile, prepare, profileReport, run, type CollectSource } from "./core/pipeline.js";
 import { runSetupWizard } from "./config/setup.js";
+import { checkbox, confirm } from "@inquirer/prompts";
+import pc from "picocolors";
+import { installSkills, parseAgents, skillTargets, type SkillAgent } from "./skills/install.js";
 
 type CommandHandler = (args: string[]) => Promise<unknown>;
 
@@ -14,6 +17,7 @@ const handlers: Record<string, CommandHandler> = {
     });
   },
   setup: async () => runSetupWizard(),
+  skills: async (args) => runSkillsCommand(args),
   prepare: async (args) => prepare(required(parseArgs(args).positionals[0], "handle")),
   analyze: async (args) => {
     const { positionals, flags } = parseArgs(args);
@@ -52,6 +56,7 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     return;
   }
   const result = await handler(args);
+  if (result === undefined) return;
   if (typeof result === "string") {
     process.stdout.write(result.endsWith("\n") ? result : `${result}\n`);
   } else {
@@ -100,6 +105,57 @@ function collectSource(value: string | undefined): CollectSource {
   throw new Error(`Unsupported --source ${value ?? ""}. Use apify, json, or x.`);
 }
 
+async function runSkillsCommand(args: string[]): Promise<unknown> {
+  const [subcommand, ...rest] = args;
+  if (subcommand !== "install") {
+    throw new Error("Usage: murmur skills install [--agents claude,codex] [--yes] [--force]");
+  }
+
+  const { flags } = parseArgs(rest);
+  const nonInteractive = flags.has("yes") || flags.has("y");
+  let force = flags.has("force");
+  let agents = parseAgents(flag(flags, "agents"));
+
+  if (!agents) {
+    if (nonInteractive) {
+      agents = ["claude", "codex"];
+    } else {
+      agents = await checkbox<SkillAgent>({
+        message: "Install murmur skill for which agents?",
+        choices: skillTargets().map((target) => ({
+          name: `${target.label} (${target.relativeDir})`,
+          value: target.id,
+          checked: target.id === "claude"
+        })),
+        required: true
+      });
+    }
+  }
+
+  const shouldInstall =
+    nonInteractive ||
+    (await confirm({
+      message: `Install murmur skill for ${agents.join(", ")}?`,
+      default: true
+    }));
+
+  if (!shouldInstall) return { installed: [] };
+
+  if (!force && !nonInteractive) {
+    force = await confirm({
+      message: "Overwrite existing murmur skill installs if present?",
+      default: true
+    });
+  }
+
+  const installed = await installSkills({ agents, force });
+  process.stdout.write(`${pc.green("Installed murmur skill")}:\n`);
+  for (const item of installed) {
+    process.stdout.write(`- ${item.agent}: ${item.targetDir}\n`);
+  }
+  return undefined;
+}
+
 function printHelp(): void {
   process.stdout.write(`usage: murmur <command> [options]
 
@@ -107,6 +163,7 @@ commands:
   collect @handle --source apify --input export.json --limit 1000
   collect @handle --source x --limit 100
   setup
+  skills install --agents claude,codex --yes
   prepare @handle
   analyze @handle --model kimi-k2.6-turbo
   run @handle --source apify --input export.json --limit 1000
