@@ -99,7 +99,12 @@ pnpm murmur export @handle --format json
 
 `--source x` uses app-only Bearer authentication for read-only public profile data. Run `pnpm murmur setup` and paste the Bearer Token from `console.x.com`; no cookies, private/protected-profile access, or user-context OAuth flow is used.
 
-`--source twitterapi` uses the third-party twitterapi.io API with an `X-API-Key` header. The adapter accepts both the documented `tweets` response shape and the live `data.tweets` response shape.
+The default [twitterapi.io endpoint](https://twitterapi.io/) is retired (HTTP 410).
+For `--source twitterapi`, run `pnpm murmur setup` with a compatible HTTPS base URL
+and its own key, or set **both** `TWITTERAPI_IO_BASE_URL` and `TWITTERAPI_IO_KEY`.
+Changing the origin alone no longer carries over the saved key. Use the final URL directly, without redirects.
+Start with a small `--limit`: a provider may bill a whole page before local truncation.
+The adapter accepts both the documented `tweets` response shape and the live `data.tweets` response shape.
 
 ## Data Layout
 
