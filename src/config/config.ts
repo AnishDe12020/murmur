@@ -42,6 +42,10 @@ export async function saveConfig(config: MurmurConfig, path = configPath()): Pro
 
 export async function resolvedConfig(): Promise<Required<MurmurConfig>> {
   const fileConfig = await loadConfig();
+  const savedBase = fileConfig.twitterApiIo?.baseUrl ?? "https://api.twitterapi.io";
+  const override = process.env.TWITTERAPI_IO_BASE_URL;
+  // Never pair a different host with credentials saved by the setup wizard.
+  const useSavedKey = !override || sameOrigin(override, savedBase);
   return {
     dataDir: process.env.MURMUR_DATA_DIR ?? fileConfig.dataDir ?? "data",
     x: {
@@ -49,8 +53,8 @@ export async function resolvedConfig(): Promise<Required<MurmurConfig>> {
       baseUrl: process.env.X_API_BASE_URL ?? fileConfig.x?.baseUrl ?? "https://api.x.com"
     },
     twitterApiIo: {
-      apiKey: process.env.TWITTERAPI_IO_KEY ?? fileConfig.twitterApiIo?.apiKey,
-      baseUrl: process.env.TWITTERAPI_IO_BASE_URL ?? fileConfig.twitterApiIo?.baseUrl ?? "https://api.twitterapi.io"
+      apiKey: process.env.TWITTERAPI_IO_KEY ?? (useSavedKey ? fileConfig.twitterApiIo?.apiKey : undefined),
+      baseUrl: override ?? savedBase
     },
     kimi: {
       apiKey: process.env.KIMI_API_KEY ?? fileConfig.kimi?.apiKey,
@@ -74,6 +78,14 @@ export function maskSecret(value: string | undefined): string {
   if (!value) return "not set";
   if (value.length < 8) return "set";
   return `${value.slice(0, 4)}...${value.slice(-4)}`;
+}
+
+function sameOrigin(a: string, b: string): boolean {
+  try {
+    return new URL(a).origin === new URL(b).origin;
+  } catch {
+    return false;
+  }
 }
 
 export function normalizeServiceBaseUrl(value: string, label: string): string {

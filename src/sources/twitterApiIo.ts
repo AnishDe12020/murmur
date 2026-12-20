@@ -29,9 +29,13 @@ export async function collectTwitterApiIoProfile(handle: string, options: Twitte
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const baseUrl = normalizeServiceBaseUrl(options.baseUrl ?? config.twitterApiIo.baseUrl ?? "https://api.twitterapi.io", "twitterapi.io");
+  if (options.baseUrl && !options.apiKey && new URL(baseUrl).origin !== new URL(config.twitterApiIo.baseUrl!).origin) {
+    throw new Error("Set an explicit apiKey when switching timeline hosts.");
+  }
   const username = normalizeHandle(handle);
   const requestedLimit = Math.max(1, options.limit ?? 100);
   const records: Record<string, unknown>[] = [];
+  const seenCursors = new Set<string>();
   let cursor = "";
 
   while (records.length < requestedLimit) {
@@ -47,7 +51,11 @@ export async function collectTwitterApiIoProfile(handle: string, options: Twitte
     }
 
     cursor = page.next_cursor ?? "";
-    if (!page.has_next_page || !cursor) break;
+    if (!page.has_next_page || !cursor || records.length >= requestedLimit) break;
+    if (seenCursors.has(cursor)) {
+      throw new Error("Timeline returned a repeated cursor. Stopping before another request.");
+    }
+    seenCursors.add(cursor);
   }
 
   return records;
@@ -55,10 +63,16 @@ export async function collectTwitterApiIoProfile(handle: string, options: Twitte
 
 async function getJson(url: URL, apiKey: string, fetchImpl: typeof fetch): Promise<TwitterApiIoResponse> {
   const response = await fetchImpl(url, {
+    redirect: "error",
     headers: {
       "X-API-Key": apiKey
     }
   });
+  if (response.status === 410) {
+    throw new Error(
+      "Timeline endpoint retired (HTTP 410). Check TWITTERAPI_IO_BASE_URL and TWITTERAPI_IO_KEY together or run `pnpm murmur setup`."
+    );
+  }
   const body = (await response.json()) as TwitterApiIoResponse;
   if (!response.ok) {
     throw new Error(`twitterapi.io request failed (${response.status}): ${JSON.stringify(body)}`);
